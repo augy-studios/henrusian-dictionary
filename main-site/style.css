@@ -351,11 +351,11 @@ html:has(body.modal-open) { overflow: hidden; }
   letter-spacing: -0.01em;
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* Wraps onto a second line rather than cutting the name short. */
+  flex-wrap: wrap;
+  gap: 2px 8px;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
 }
 
 .edition-pill {
@@ -369,6 +369,9 @@ html:has(body.modal-open) { overflow: hidden; }
   vertical-align: middle;
   white-space: nowrap;
 }
+/* "15th Edition" on wider screens, "15" on phones. The long form stays
+   readable to screen readers at every width; the short one is aria-hidden. */
+.edition-short { display: none; }
 
 /* ---- edge tray (docs/edge-tray-spec.md) ---- */
 :root {
@@ -1224,6 +1227,16 @@ html:has(body.modal-open) { overflow: hidden; }
     padding: 1px 6px;
   }
 
+  .edition-short { display: inline; }
+  .edition-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .brand-logo {
     width: 1.6rem;
     height: 1.6rem;
@@ -1306,11 +1319,6 @@ html:has(body.modal-open) { overflow: hidden; }
     font-size: 0.85rem;
   }
 
-  /* Hide edition pill at narrowest to save space */
-  .edition-pill {
-    display: none;
-  }
-
   .header-inner {
     --hdr-pad: 10px;
   }
@@ -1369,7 +1377,10 @@ html:has(body.modal-open) { overflow: hidden; }
 .tour-skip {
   position: fixed;
   top: max(16px, calc(env(safe-area-inset-top) + 12px));
-  left: 16px;
+  /* Top right, clear of the collapsed tray's 24px tab by 10px. tour.js moves
+     it to the next clear spot when it would cover the lit element, the card
+     or the title. */
+  right: max(34px, calc(env(safe-area-inset-right) + 34px));
   padding: 8px 14px;
   min-height: 44px;
   background: none;

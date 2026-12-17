@@ -149,9 +149,45 @@
     root.querySelector('.tour-next').focus({ preventScroll: true });
   }
 
+  // Skip sits top right. If that covers the lit element, the card or the
+  // title, it tries left of the tray, then the bottom corners, and takes the
+  // first spot that is clear. The last resort is top right.
+  function placeSkip() {
+    if (!root) return;
+    var skip = root.querySelector('.tour-skip');
+    var hole = root.querySelector('.tour-hole').getBoundingClientRect();
+    var card = root.querySelector('.tour-card').getBoundingClientRect();
+    var title = document.querySelector('.brand-title');
+    var avoid = [hole, card];
+    if (title) avoid.push(title.getBoundingClientRect());
+    var tray = document.getElementById('tray');
+    var trayLeft = tray ? tray.getBoundingClientRect().left : innerWidth;
+    var spots = [
+      {},
+      { right: innerWidth - trayLeft + 4 + 'px' },
+      { top: 'auto', bottom: 'max(16px, calc(env(safe-area-inset-bottom) + 12px))' },
+      { top: 'auto', bottom: 'max(16px, calc(env(safe-area-inset-bottom) + 12px))', right: 'auto', left: '16px' },
+    ];
+    function hits(a, b) { return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; }
+    for (var i = 0; i < spots.length; i++) {
+      skip.style.top = spots[i].top || '';
+      skip.style.bottom = spots[i].bottom || '';
+      skip.style.right = spots[i].right || '';
+      skip.style.left = spots[i].left || '';
+      var sr = skip.getBoundingClientRect();
+      if (!avoid.some(function (b) { return hits(sr, b); })) return;
+    }
+    skip.style.top = skip.style.bottom = skip.style.right = skip.style.left = '';
+  }
+
   function clamp(lo, v, hi) { return Math.max(lo, Math.min(v, Math.max(lo, hi))); }
 
   function place() {
+    placeCard();
+    placeSkip();
+  }
+
+  function placeCard() {
     if (!root) return;
     var s = steps[at];
     var el = s && s.target;
