@@ -16,11 +16,20 @@ Built and maintained by [Augy Studios](https://github.com/augy-studios) under th
 ## Project layout
 
 ```
+docs/                   # UwU Apps specs this app follows (theme, edge tray, page tour, update bar, Telegram bot)
 main-site/
-├── index.html          # App shell — header, search, tabs, modals
-├── script.js           # All app logic: fetching, search, sort, favourites, themes
-├── style.css           # Styles + theme variables
-├── sw.js               # Service worker (cache-first with background refresh)
+├── index.html          # App shell: brand line, edge tray, search, tabs, modals
+├── link.html / link.css  # Sync with Telegram pairing page
+├── script.js           # Dictionary logic: fetching, search, sort, favourites
+├── style.css           # Styles + theme tokens (docs/uwuapps-theme.md)
+├── js/
+│   ├── theme.js        # Brand colour + light / dark / time-based mode
+│   ├── tray.js         # Edge tray (docs/edge-tray-spec.md)
+│   ├── tour.js         # First-visit page tours (docs/page-tour-spec.md)
+│   ├── update.js       # Update bar (docs/update-bar-spec.md)
+│   ├── icons.js / ui.js  # Inline SVG icons, modal helpers
+│   └── sync.js / account.js  # Telegram favourites sync
+├── sw.js               # Service worker (cache-first, waits for the update bar)
 ├── manifest.json       # PWA manifest
 ├── 404.html / 404.css  # Not-found page
 └── api/
@@ -76,7 +85,7 @@ Issues and pull requests are welcome. Please read the [Code of Conduct](CODE_OF_
 A few notes that will save you a round trip:
 - Keep the front end dependency-free — no build step is a deliberate choice.
 - Bump `CACHE` in [sw.js](main-site/sw.js) when you change a cached asset, otherwise returning visitors keep the stale copy.
-- New themes go in the `THEMES` array in [script.js](main-site/script.js) and need matching `[data-theme]` variables in [style.css](main-site/style.css).
+- New brand colours go in the `COLOR_THEMES` array in [js/theme.js](main-site/js/theme.js) and need a matching `[data-color-theme]` block in [style.css](main-site/style.css). Follow [docs/uwuapps-theme.md](docs/uwuapps-theme.md).
 
 Dictionary content itself (words, definitions, idioms) lives in the database rather than the repo — open an issue for corrections or additions.
 

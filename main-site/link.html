@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <title>Sync with Telegram | Henrusian Dictionary</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="Share your saved Henrusian entries between this browser and Telegram.">
     <meta name="robots" content="noindex">
 
@@ -28,6 +28,13 @@
             var c = localStorage.getItem(k + ".colorTheme") || "classic";
             document.documentElement.setAttribute("data-mode", m);
             document.documentElement.setAttribute("data-color-theme", c);
+
+            // Edge tray: a stored collapse is painted without the slide.
+            try {
+                if (localStorage.getItem(k + ".trayOpen") === "0") {
+                    document.documentElement.classList.add("tray-start-collapsed");
+                }
+            } catch (e) { }
         })();
     </script>
 
@@ -42,6 +49,28 @@
 </head>
 
 <body>
+    <!-- Edge tray: the global actions, pinned top right (docs/edge-tray-spec.md) -->
+    <div class="hud-right">
+        <div id="tray" class="tray">
+            <button id="trayTab" class="tray-tab" type="button" aria-controls="trayButtons" aria-expanded="true"
+                aria-label="Hide menu" title="Hide menu">
+                <span data-icon="chevron-right"></span>
+            </button>
+            <div id="trayButtons" class="tray-buttons">
+                <a class="glass-btn" id="homeLink" href="/" title="Back to the dictionary" aria-label="Back to the dictionary">
+                    <span data-icon="arrow-left"></span>
+                </a>
+                <span class="tray-rule" aria-hidden="true"></span>
+                <button class="glass-btn" id="tourBtn" type="button" title="Show me around" aria-label="Show me around" aria-haspopup="dialog">
+                    <span data-icon="help"></span>
+                </button>
+                <button class="glass-btn" id="themeBtn" type="button" title="Theme" aria-label="Theme">
+                    <span data-icon="sun"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <header class="glass-header">
         <div class="header-inner">
             <div class="brand">
@@ -49,14 +78,6 @@
                     <img src="/hrd-main.png" alt="Henrusian Dictionary logo" class="brand-logo">
                 </span>
                 <h1 class="brand-title">Sync with Telegram</h1>
-            </div>
-            <div class="header-actions">
-                <a class="btn-icon" href="/" title="Back to the dictionary" aria-label="Back to the dictionary">
-                    <span data-icon="arrow-left"></span>
-                </a>
-                <button class="btn-icon" id="themeBtn" type="button" title="Theme" aria-label="Theme">
-                    <span data-icon="sun"></span>
-                </button>
             </div>
         </div>
     </header>
@@ -237,9 +258,11 @@
 
     <script src="/js/icons.js"></script>
     <script src="/js/ui.js"></script>
+    <script src="/js/tray.js"></script>
     <script src="/js/theme.js"></script>
     <script src="/js/sync.js"></script>
     <script src="/js/account.js"></script>
+    <script src="/js/tour.js"></script>
     <script src="/js/update.js"></script>
 </body>
 

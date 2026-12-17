@@ -3,7 +3,7 @@
 // deploy that changes anything below, not once per release. The app shell is
 // served from this cache and nowhere else, so a forgotten bump means nobody
 // gets the new code.
-const CACHE = "henrusian-v7";
+const CACHE = "henrusian-v8";
 
 const ASSETS = [
   "/",
@@ -16,6 +16,8 @@ const ASSETS = [
   "/js/sync.js",
   "/js/account.js",
   "/js/update.js",
+  "/js/tray.js",
+  "/js/tour.js",
   "/link",
   "/link.html",
   "/link.css",

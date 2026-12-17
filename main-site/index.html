@@ -14,14 +14,12 @@
 
         gtag('config', 'G-FMCYFTFPEL');
     </script>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9715826188316382"
-        crossorigin="anonymous"></script>
 
     <link rel="manifest" href="/manifest.json" />
 
     <meta charset="utf-8">
     <title>Henrusian Dictionary | UwU Apps</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="The Henrusian dictionary, at your fingertips!">
 
     <meta property="og:type" content="website">
@@ -47,6 +45,13 @@
             var c = localStorage.getItem(k + ".colorTheme") || "classic";
             document.documentElement.setAttribute("data-mode", m);
             document.documentElement.setAttribute("data-color-theme", c);
+
+            // Edge tray: a stored collapse is painted without the slide.
+            try {
+                if (localStorage.getItem(k + ".trayOpen") === "0") {
+                    document.documentElement.classList.add("tray-start-collapsed");
+                }
+            } catch (e) { }
         })();
     </script>
 
@@ -64,7 +69,34 @@
 </head>
 
 <body>
-    <!-- Header -->
+    <!-- Edge tray: the global actions, pinned top right (docs/edge-tray-spec.md) -->
+    <div class="hud-right">
+        <div id="tray" class="tray">
+            <button id="trayTab" class="tray-tab" type="button" aria-controls="trayButtons" aria-expanded="true"
+                aria-label="Hide menu" title="Hide menu">
+                <span data-icon="chevron-right"></span>
+            </button>
+            <div id="trayButtons" class="tray-buttons">
+                <button class="glass-btn" id="favsBtn" type="button" title="My Favourites" aria-label="My Favourites">
+                    <span data-icon="star"></span>
+                </button>
+                <a class="glass-btn" id="syncLink" href="/link" title="Sync with Telegram" aria-label="Sync with Telegram">
+                    <span data-icon="send"></span>
+                </a>
+                <a class="glass-btn" id="coffeeLink" href="https://donate.stripe.com/28o2akeAr3hv0DK6oo" target="_blank" rel="noopener noreferrer" title="Buy Augy a Coffee" aria-label="Buy Augy a Coffee">
+                    <span data-icon="coffee"></span>
+                </a>
+                <span class="tray-rule" aria-hidden="true"></span>
+                <button class="glass-btn" id="tourBtn" type="button" title="Show me around" aria-label="Show me around" aria-haspopup="dialog">
+                    <span data-icon="help"></span>
+                </button>
+                <button class="glass-btn" id="themeBtn" type="button" title="Theme" aria-label="Theme">
+                    <span data-icon="sun"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <header class="glass-header">
         <div class="header-inner">
             <div class="brand">
@@ -72,20 +104,6 @@
                     <img src="/hrd-main.png" alt="Henrusian Dictionary logo" class="brand-logo">
                 </span>
                 <h1 class="brand-title">Henrusian Dictionary <span class="edition-pill">15th Edition</span></h1>
-            </div>
-            <div class="header-actions">
-                <button class="btn-icon" id="favsBtn" type="button" title="My Favourites" aria-label="My Favourites">
-                    <span data-icon="star"></span>
-                </button>
-                <a class="btn-icon" href="/link" title="Sync with Telegram" aria-label="Sync with Telegram">
-                    <span data-icon="send"></span>
-                </a>
-                <a class="btn-icon btn-coffee" href="https://donate.stripe.com/28o2akeAr3hv0DK6oo" target="_blank" rel="noopener noreferrer" title="Buy Augy a Coffee" aria-label="Buy Augy a Coffee">
-                    <span data-icon="coffee"></span>
-                </a>
-                <button class="btn-icon" id="themeBtn" type="button" title="Theme" aria-label="Theme">
-                    <span data-icon="sun"></span>
-                </button>
             </div>
         </div>
     </header>
@@ -98,7 +116,7 @@
                 <span class="search-icon" data-icon="search"></span>
                 <input type="text" id="searchInput" class="search-input" placeholder="Search words, idioms, names..."
                     autocomplete="off" spellcheck="false" />
-                <button class="btn-clear" id="clearBtn" type="button" title="Clear search" aria-label="Clear">
+                <button class="btn-clear hidden" id="clearBtn" type="button" title="Clear search" aria-label="Clear">
                     <span data-icon="close"></span>
                 </button>
             </div>
@@ -202,9 +220,11 @@
 
     <script src="/js/icons.js"></script>
     <script src="/js/ui.js"></script>
+    <script src="/js/tray.js"></script>
     <script src="/js/theme.js"></script>
     <script src="/js/sync.js"></script>
     <script src="/script.js"></script>
+    <script src="/js/tour.js"></script>
     <script src="/js/update.js"></script>
 
 </body>

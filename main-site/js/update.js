@@ -66,6 +66,7 @@
     inner.append(text, reload, later);
     bar.append(inner);
     document.body.prepend(bar);
+    if (window.trackBanner) window.trackBanner(bar);
   }
 
   // Animated out, then removed. With reduced motion the animation is near
@@ -73,6 +74,7 @@
   function hideBar(bar) {
     if (bar.classList.contains("leaving")) return;
     bar.classList.add("leaving");
+    if (window.trackBanner) window.trackBanner(null);
     bar.addEventListener("animationend", function () { bar.remove(); }, { once: true });
   }
 

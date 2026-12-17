@@ -8,14 +8,13 @@
   user-select: none;
 }
 
-html, body { height: 100%; }
+html { min-height: 100%; }
 input, textarea { user-select: text; }
 
 img, svg { max-width: 100%; }
 
 html {
   scroll-behavior: smooth;
-  overflow-x: hidden;
   max-width: 100%;
 }
 
@@ -58,7 +57,9 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
   --bg: #eef2f0;
   --surface: rgba(255, 255, 255, 0.55);
   --surface-strong: rgba(255, 255, 255, 0.78);
-  --surface-border: rgba(255, 255, 255, 0.65);
+  /* Component edges (cards, fields, buttons) at 3:1 or more against every surface,
+     for all brand colours (WCAG 1.4.11). The old white edge vanished on the light page. */
+  --surface-border: #6f7e75;
   --ink: #121815;
   --muted: #5b665f;
   --shadow: 0 10px 30px rgba(20, 40, 30, 0.10);
@@ -73,7 +74,8 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
   --bg: #0c100e;
   --surface: rgba(255, 255, 255, 0.06);
   --surface-strong: rgba(255, 255, 255, 0.11);
-  --surface-border: rgba(255, 255, 255, 0.14);
+  /* The same 3:1 for the dark page. */
+  --surface-border: #84938a;
   --ink: #eef2ef;
   --muted: #9aa7a0;
   --shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
@@ -111,7 +113,9 @@ body {
   background-color: color-mix(in srgb, var(--brand) 10%, var(--bg));
   color: var(--ink);
   min-height: 100vh;
-  overflow-x: hidden;
+  min-height: 100dvh;
+  /* clip, not hidden: hidden would turn body into the scroll container */
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -153,12 +157,13 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 1000;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   background: rgba(10, 15, 12, 0.35);
   padding: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
   opacity: 1;
   visibility: visible;
   transition: opacity 0.2s ease, visibility 0s linear 0s;
@@ -179,6 +184,8 @@ body {
   width: 100%;
   max-width: 420px;
   max-height: 85vh;
+  max-height: 85dvh;
+  overscroll-behavior: contain;
   overflow-y: auto;
   padding: 18px;
   background: var(--surface-strong);
@@ -293,11 +300,8 @@ html:has(body.modal-open) { overflow: hidden; }
   flex-shrink: 0;
 }
 
-/* ---- header ---- */
+/* ---- header (brand line only; the actions live in the edge tray) ---- */
 .glass-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
   background: var(--brand-fill);
   color: var(--on-brand);
   border-bottom: 1px solid var(--on-brand-line);
@@ -310,10 +314,11 @@ html:has(body.modal-open) { overflow: hidden; }
 .header-inner {
   max-width: 900px;
   margin: 0 auto;
-  padding: 14px 24px;
+  --hdr-pad: 24px;
+  padding: 14px var(--hdr-pad);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   min-width: 0;
 }
@@ -363,26 +368,180 @@ html:has(body.modal-open) { overflow: hidden; }
   white-space: nowrap;
 }
 
-.header-actions {
+/* ---- edge tray (docs/edge-tray-spec.md) ---- */
+:root {
+  --glass-btn: 42px;
+  --edge: max(16px, calc(env(safe-area-inset-right) + 16px));
+  --banner-h: 0px;
+  --tray-top: max(calc(var(--banner-h, 0px) + 14px), calc(env(safe-area-inset-top) + 14px));
+  --tray-time: 0.34s;
+  --tray-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Fixed top right. Clicks pass through except on its children. Above content,
+   below the update bar (900), the modals (1000) and the toast (1100). */
+.hud-right {
+  position: fixed;
+  z-index: 800;
+  top: var(--tray-top);
+  right: 0;
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  transition: top 0.2s ease;
+}
+.hud-right > * { pointer-events: auto; }
+
+.tray {
+  --tray-shift: calc(var(--glass-btn) + 8px + var(--edge));
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  transition: transform var(--tray-time) var(--tray-ease);
+}
+.tray.collapsed { transform: translateX(var(--tray-shift)); }
+
+.tray-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: var(--glass-btn);
+  padding: 0;
+  border-radius: 12px;
+  background: var(--surface-strong);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-radius var(--tray-time) var(--tray-ease);
+}
+.tray-tab svg { width: 16px; height: 16px; transition: transform var(--tray-time) var(--tray-ease); }
+.tray-tab [data-icon] { display: inline-flex; }
+.tray.collapsed .tray-tab { border-radius: 12px 0 0 12px; border-right: none; }
+.tray.collapsed .tray-tab svg { transform: rotate(180deg); }
+
+.tray-buttons {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  margin-right: var(--edge);
 }
 
-/* Header buttons sit on the brand tint, so they take --on-brand. */
-.glass-header .btn-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-sm);
-  color: var(--on-brand);
-  border-color: var(--on-brand-line);
+.tray-rule {
+  width: 24px;
+  height: 1px;
+  margin: 2px 0;
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
 }
-.glass-header .btn-icon:hover { background: var(--brand-fill-strong); }
-.glass-header .btn-icon svg { width: 18px; height: 18px; }
 
-.btn-coffee { text-decoration: none; }
-.btn-icon.active polygon { fill: currentColor; }
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--glass-btn);
+  height: var(--glass-btn);
+  padding: 0;
+  border-radius: 14px;
+  background: var(--surface-strong);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.glass-btn:hover { transform: translateY(-1px); background: var(--brand-fill-strong); color: var(--on-brand); }
+.glass-btn svg { width: 22px; height: 22px; }
+.glass-btn.active polygon { fill: currentColor; }
+
+/* The buttons unroll on open (staggered 18 ms) and leave together on collapse.
+   They move by translate and scale so transform stays free for the hover lift. */
+.tray-buttons > * {
+  transition:
+    opacity calc(var(--tray-time) * 0.8) ease,
+    translate var(--tray-time) var(--tray-ease),
+    scale var(--tray-time) var(--tray-ease),
+    transform 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+  transition-delay: calc(var(--i, 0) * 18ms), calc(var(--i, 0) * 18ms), calc(var(--i, 0) * 18ms), 0s, 0s, 0s;
+}
+.tray-buttons > :nth-child(2) { --i: 1; }
+.tray-buttons > :nth-child(3) { --i: 2; }
+.tray-buttons > :nth-child(4) { --i: 3; }
+.tray-buttons > :nth-child(5) { --i: 4; }
+.tray-buttons > :nth-child(6) { --i: 5; }
+.tray-buttons > :nth-child(7) { --i: 6; }
+.tray.collapsed .tray-buttons > * {
+  opacity: 0;
+  translate: 12px 0;
+  scale: 0.85;
+  transition-delay: 0s;
+}
+
+.tray-tab:focus-visible,
+.glass-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* First paint for a returning visitor who left the tray collapsed: no slide. */
+.tray-start-collapsed .tray { transform: translateX(var(--tray-shift)); transition: none; }
+.tray-start-collapsed .tray-buttons > * { opacity: 0; translate: 12px 0; scale: 0.85; transition: none; }
+.tray-start-collapsed .tray-tab { border-radius: 12px 0 0 12px; border-right: none; transition: none; }
+.tray-start-collapsed .tray-tab svg { transform: rotate(180deg); transition: none; }
+.tray-start-collapsed .header-inner,
+.tray-start-collapsed .brand,
+.tray-start-collapsed .hero,
+.tray-start-collapsed .main-content,
+.tray-start-collapsed .sync-main { transition: none; }
+
+/* Keep content clear of the tray. The column reserves room only while the tray
+   is open. Collapsed, only the brand line steps in to clear the 24px tab. */
+.header-inner,
+.brand,
+.hero,
+.main-content,
+.sync-main {
+  transition: padding-right var(--tray-time) var(--tray-ease),
+              padding-left var(--tray-time) var(--tray-ease);
+}
+@media (max-width: 1060px) {
+  body.tray-open .hero,
+  body.tray-open .main-content,
+  body.tray-open .sync-main {
+    padding-right: calc(var(--glass-btn) + var(--edge) + 12px);
+  }
+  /* The brand line sits level with the tab, so it clears the tab as well. */
+  body.tray-open .header-inner {
+    padding-right: calc(var(--glass-btn) + var(--edge) + 8px + 24px + 10px);
+  }
+  body:not(.tray-open) .brand {
+    padding-right: calc(24px + 10px - var(--hdr-pad));
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --glass-btn: 40px;
+    --edge: max(10px, calc(env(safe-area-inset-right) + 10px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-right, .tray, .tray-tab, .tray-tab svg, .tray-buttons > *, .glass-btn,
+  .header-inner, .brand, .hero, .main-content, .sync-main {
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+  }
+}
 
 /* ---- hero ---- */
 .hero {
@@ -432,6 +591,8 @@ html:has(body.modal-open) { overflow: hidden; }
 
 .search-input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   background: none;
   border: none;
   outline: none;
@@ -462,8 +623,7 @@ html:has(body.modal-open) { overflow: hidden; }
 }
 
 .btn-clear.hidden {
-  opacity: 0;
-  pointer-events: none;
+  display: none;
 }
 
 /* ---- tabs ---- */
@@ -606,7 +766,8 @@ html:has(body.modal-open) { overflow: hidden; }
   font-size: 1.15rem;
   color: var(--ink);
   margin-bottom: 8px;
-  word-break: break-word;
+  padding-right: 24px; /* clear of the star button */
+  overflow-wrap: anywhere;
 }
 
 .entry-preview {
@@ -622,6 +783,8 @@ html:has(body.modal-open) { overflow: hidden; }
 
 .entry-tag {
   display: inline-block;
+  align-self: flex-start;
+  max-width: 100%;
   margin-bottom: 8px;
   font-size: 0.72rem;
   background: var(--brand-fill-strong);
@@ -697,6 +860,11 @@ html:has(body.modal-open) { overflow: hidden; }
 }
 
 .modal-tag {
+  max-width: calc(100% - 110px); /* leave room for the star and close buttons */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
   font-size: 0.75rem;
   background: var(--brand-fill-strong);
   color: var(--on-brand);
@@ -713,7 +881,7 @@ html:has(body.modal-open) { overflow: hidden; }
   color: var(--ink);
   line-height: 1.2;
   margin-bottom: 16px;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .modal-divider {
@@ -727,7 +895,7 @@ html:has(body.modal-open) { overflow: hidden; }
   font-size: 1rem;
   color: var(--muted-strong);
   line-height: 1.7;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .modal-meta {
@@ -855,6 +1023,7 @@ html:has(body.modal-open) { overflow: hidden; }
 .modal-word-row .modal-word,
 .modal-def-row .modal-definition {
   flex: 1;
+  min-width: 0;
 }
 
 .btn-copy,
@@ -886,7 +1055,8 @@ html:has(body.modal-open) { overflow: hidden; }
 /* ---- toast ---- */
 .toast {
   position: fixed;
-  bottom: 28px;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px));
+  max-width: calc(100vw - 20px);
   left: 50%;
   transform: translateX(-50%);
   background: var(--brand-fill-strong);
@@ -894,11 +1064,13 @@ html:has(body.modal-open) { overflow: hidden; }
   font-size: 0.88rem;
   padding: 10px 22px;
   border-radius: 999px;
-  z-index: 600;
+  z-index: 1100;
   pointer-events: none;
   border: 1px solid var(--on-brand-line);
   box-shadow: var(--shadow);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .toast.hidden {
@@ -929,6 +1101,9 @@ html:has(body.modal-open) { overflow: hidden; }
    the page base. Brand swatches are pale in both modes, so --ink reads on it
    at 7.5:1 or better in all combinations. */
 .update-notice {
+  position: sticky;
+  top: 0;
+  z-index: 900;
   background: color-mix(in srgb, var(--brand) 25%, var(--bg));
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   color: var(--ink);
@@ -1033,7 +1208,9 @@ html:has(body.modal-open) { overflow: hidden; }
 @media (max-width: 480px) {
   /* Header: shrink padding and allow actions to compress */
   .header-inner {
-    padding: 10px 14px;
+    --hdr-pad: 14px;
+    padding-top: 10px;
+    padding-bottom: 10px;
     gap: 8px;
   }
 
@@ -1050,11 +1227,6 @@ html:has(body.modal-open) { overflow: hidden; }
   .brand-logo {
     width: 1.6rem;
     height: 1.6rem;
-  }
-
-  .glass-header .btn-icon {
-    width: 34px;
-    height: 34px;
   }
 
   .update-notice-inner {
@@ -1085,30 +1257,30 @@ html:has(body.modal-open) { overflow: hidden; }
     font-size: 0.8rem;
   }
 
-  /* Pagination: horizontal scroll */
+  /* Pagination: wrap, with the page counter on its own row above the buttons */
   .pagination {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    padding-bottom: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
   }
 
-  .pagination::-webkit-scrollbar {
-    display: none;
+  .page-info {
+    order: -1;
+    flex-basis: 100%;
+    text-align: center;
+    white-space: nowrap;
   }
 
   .btn-page {
     white-space: nowrap;
     flex-shrink: 0;
-    padding: 6px 12px;
+    padding: 6px 10px;
     font-size: 0.78rem;
   }
 
   /* Hero / search */
   .hero {
-    padding: 16px 12px 0;
+    padding: 16px 10px 0;
   }
 
   .search-wrapper {
@@ -1116,7 +1288,7 @@ html:has(body.modal-open) { overflow: hidden; }
   }
 
   .main-content {
-    padding: 0 12px;
+    padding: 0 10px;
   }
 
   #entryModal .modal,
@@ -1140,7 +1312,9 @@ html:has(body.modal-open) { overflow: hidden; }
   }
 
   .header-inner {
-    padding: 8px 10px;
+    --hdr-pad: 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 
   .hero-sub {
@@ -1166,4 +1340,69 @@ html:has(body.modal-open) { overflow: hidden; }
 ::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--ink) 25%, transparent);
   border-radius: 99px;
+}
+
+/* ---- page tour (docs/page-tour-spec.md) ---- */
+.tour {
+  --tour-dim: rgba(8, 14, 10, 0.86);
+  --tour-chalk: color-mix(in srgb, var(--brand) 22%, white);
+  --tour-text: color-mix(in srgb, var(--brand) 10%, white);
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+}
+.tour-hole {
+  position: fixed;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 200vmax var(--tour-dim), 0 0 24px 8px color-mix(in srgb, var(--tour-text) 35%, transparent);
+  transition: left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease;
+  pointer-events: none;
+}
+.tour-arrow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.tour-line, .tour-head {
+  fill: none;
+  stroke: var(--tour-chalk);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tour-line { stroke-dasharray: var(--len, 600); stroke-dashoffset: var(--len, 600); animation: tour-draw 0.22s ease-out forwards; }
+@keyframes tour-draw { to { stroke-dashoffset: 0; } }
+.tour-skip {
+  position: fixed;
+  top: max(16px, calc(env(safe-area-inset-top) + 12px));
+  left: 16px;
+  padding: 8px 14px;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--tour-text);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.tour-card { position: fixed; box-sizing: border-box; width: min(460px, calc(100vw - 24px)); color: var(--tour-text); }
+.tour-card.solid { padding: 14px 16px; border-radius: var(--radius-md); background: var(--tour-dim); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
+.tour-text { margin: 0; font-size: 1.3rem; line-height: 1.35; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.tour-next {
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font: inherit;
+  cursor: pointer;
+}
+.tour-skip:focus-visible, .tour-next:focus-visible { outline: 3px solid var(--tour-text); outline-offset: 3px; }
+.tour-dots { display: flex; gap: 6px; }
+.tour-dots > span { width: 7px; height: 7px; border-radius: 999px; background: color-mix(in srgb, var(--tour-text) 40%, transparent); transition: width 0.18s ease; }
+.tour-dots > .on { width: 20px; background: var(--tour-text); }
+body.touring { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .tour-hole { transition: none; }
+  .tour-line { animation: none; stroke-dashoffset: 0; }
+  .tour-dots > span { transition: none; }
 }
