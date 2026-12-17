@@ -300,22 +300,22 @@ html:has(body.modal-open) { overflow: hidden; }
   flex-shrink: 0;
 }
 
-/* ---- header (brand line only; the actions live in the edge tray) ---- */
-.glass-header {
-  background: var(--brand-fill);
-  color: var(--on-brand);
-  border-bottom: 1px solid var(--on-brand-line);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  box-shadow: var(--shadow);
-  transition: background 0.25s ease;
+/* ---- brand line ----
+   No bar: the logo and name sit on the page as plain text, level with the
+   edge tray's tab, the way uwuHere does it. The actions live in the tray. */
+.site-header {
+  position: relative;
+  z-index: 1;
 }
 
 .header-inner {
   max-width: 900px;
   margin: 0 auto;
   --hdr-pad: 24px;
-  padding: 14px var(--hdr-pad);
+  /* Level with the tray's tab. Not var(--tray-top): that adds the update
+     bar's height for the fixed tray, and this line already sits below the
+     bar in the flow. Keep the 14px in step with --tray-top. */
+  padding: max(14px, calc(env(safe-area-inset-top) + 14px)) var(--hdr-pad) 0;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -328,6 +328,7 @@ html:has(body.modal-open) { overflow: hidden; }
   align-items: center;
   gap: 10px;
   min-width: 0;
+  min-height: var(--glass-btn);
   overflow: hidden;
 }
 
@@ -345,7 +346,8 @@ html:has(body.modal-open) { overflow: hidden; }
 
 .brand-title {
   font-size: 1.35rem;
-  color: var(--on-brand);
+  font-weight: 400;
+  color: var(--brand-ink);
   letter-spacing: -0.01em;
   display: flex;
   align-items: center;
@@ -358,9 +360,9 @@ html:has(body.modal-open) { overflow: hidden; }
 
 .edition-pill {
   font-size: 0.65rem;
-  background: var(--on-brand-soft);
-  color: var(--on-brand);
-  border: 1px solid var(--on-brand-line);
+  background: var(--surface-strong);
+  color: var(--muted-strong);
+  border: 1px solid var(--surface-border);
   border-radius: 999px;
   padding: 2px 8px;
   letter-spacing: 0.04em;
@@ -1208,9 +1210,7 @@ html:has(body.modal-open) { overflow: hidden; }
 @media (max-width: 480px) {
   /* Header: shrink padding and allow actions to compress */
   .header-inner {
-    --hdr-pad: 14px;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    --hdr-pad: 10px;
     gap: 8px;
   }
 
@@ -1313,8 +1313,6 @@ html:has(body.modal-open) { overflow: hidden; }
 
   .header-inner {
     --hdr-pad: 10px;
-    padding-top: 8px;
-    padding-bottom: 8px;
   }
 
   .hero-sub {
